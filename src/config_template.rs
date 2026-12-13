@@ -42,6 +42,10 @@ pub fn get_recursiv_dir() -> Vec<(String, String)> {
     LinkConfiguration::load().get_recursiv_dir()
 }
 
+pub fn get_carwled_sitemap() -> Vec<(String, String)> {
+    crate::sitemap_parse::get_crawled_sitemap()
+}
+
 
 #[cfg(test)]
 mod tests {

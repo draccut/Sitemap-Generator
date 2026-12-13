@@ -1,20 +1,64 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <LinkConfiguration>
     <static_links>
-        <url>https://ixxc.de/page_have_date_today</url>
+        <url>https://ixxc.de</url>
         <interval>TODAY</interval>
     </static_links>
     <static_links>
-        <url>https://ixxc.de/default_date_from/sitemap_builder.rs</url>
+        <url>https://ixxc.de/channel/redaktion</url>
+        <interval>TODAY</interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/register</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/pubstream</url>
+        <interval>TODAY</interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/gitea/user/login</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/gitea/explore/repos</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/blog</url>
+        <interval>TODAY</interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/page/impressum.html</url>
+        <interval>TODAY</interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/page/datenschutz.html</url>
+        <interval>TODAY</interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/games</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/games/memory</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/games/currency_game/index.html</url>
+        <interval></interval>
+    </static_links>
+    <static_links>
+        <url>https://ixxc.de/games/minesweeper</url>
         <interval></interval>
     </static_links>
     <dynamic_links>
-        <path>/var/a_path/URL_within_the_filename_as_well_as_the_meta_timestamp_of_this_file{}.txt</path>
+        <path>/var/res/huburl{}.txt</path>
         <nr_from>1</nr_from>
         <nr_to>5000</nr_to>
     </dynamic_links>
     <recursiv_dir>
-        <base_domain>https://ixxc.de/sourcefiles</base_domain>
-        <path>/var/www/map_backend_relative_paths_and_timestamps_into_the_sitemap</path>
+        <base_domain>https://ixxc.de/blog</base_domain>
+        <path>/var/blog</path>
     </recursiv_dir>
 </LinkConfiguration>

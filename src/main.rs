@@ -6,6 +6,7 @@ mod heap_buffer;
 mod server;
 mod drop_permissions;
 mod parser;
+mod sitemap_parse;
 
 use std::time::Duration;
 

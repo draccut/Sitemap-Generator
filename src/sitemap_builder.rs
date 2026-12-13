@@ -2,10 +2,10 @@ use chrono::{DateTime, Local, NaiveDateTime, TimeZone};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use crate::config_template::{get_dynamic_links, get_recursiv_dir, get_static_links};
+use crate::config_template::{get_dynamic_links, get_recursiv_dir, get_static_links, get_carwled_sitemap};
 use crate::xml_sitemap_gen::generate_sitemap_from_entries;
 
-pub const DEFAULT_LASTMOD: &str = "2026-09-15T13:45:00+02:00";
+pub const DEFAULT_LASTMOD: &str = "2026-12-13T13:45:00+02:00";
 
 /**
  * Formatiert einen SystemTime als ISO-8601-String mit Offset
@@ -169,6 +169,7 @@ fn build_resolved_entries() -> Vec<(String, String)> {
     }
     vector.extend(collect_dynamic_entries());
     vector.extend(collect_recursive_entries());
+    vector.extend(get_carwled_sitemap());
     vector
 }
 

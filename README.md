@@ -1,96 +1,81 @@
 # Sitemap Generator
 
-## Projektbegründung
+## Project rationale
 
-Sitemaps mit Timestamps der letzten Änderung von Dateien helfen Google,
-nur Daten zu crawlen, die der Suchmaschine noch nicht bekannt sind.
-Dadurch werden mehr neue Inhalte potenziell in den Index aufgenommen.
+Sitemaps with last-modification timestamps help Google crawl only data the search engine does not already know. That raises the chance that new content is indexed.
 
-Werden Daten wiederholt gecrawlt, obwohl sich nichts geändert hat,
-verbrauchen diese Anfragen Ressourcen, die sonst für die Erfassung
-neuer Inhalte zur Verfügung stünden. Ein präzises `lastmod`-Feld in
-der Sitemap reduziert unnötige Crawls und steigert die Effizienz
-sowohl auf Seiten des Crawlers als auch des eigenen Servers.
-
-https://ixxc.de/sitemap.xml
+If URLs are crawled again when nothing changed, those requests use budget that could go to new content. A precise `lastmod` field reduces unnecessary crawls and improves efficiency for both the crawler and your own server.
 
 ----
 
-## Drei Arten der URL-/Datei-Zuordnung
+## Three kinds of URL / file mapping
 
-Die Konfiguration erfolgt über die XML-Datei `sitemap_config.xml`.
-Es gibt drei unterschiedliche Mechanismen, wie URLs in die Sitemap gelangen:
+Configuration is done in the XML file `sitemap_config.xml`. There are three mechanisms for how URLs enter the sitemap:
 
-### 1. Statische Links (`static_links`)
+### 1. Static links (`static_links`)
 
-Feste URLs, die direkt in der Konfiguration hinterlegt werden.
-Jeder Eintrag besitzt eine `url`, und einen `interval`-Wert
+Fixed URLs defined directly in the configuration. Each entry has a `url` and an `interval` value.
 
-| Wert | Bedeutung |
+| Value | Meaning |
 |------|-----------|
-| `TODAY` | Heutiger Tagesbeginn (00:00:00 lokal) |
-| *leer* | Fallback-Default-Datum von DEFAULT_LASTMOD in sitemap_builder.rs |
-| Timestamp | Fester Zeitpunkt im Format `%Y-%m-%dT%H:%M:%S%:z` |
+| `TODAY` | Start of today (00:00:00 local) |
+| *empty* | Fallback default date from `DEFAULT_LASTMOD` in `sitemap_builder.rs` |
+| Timestamp | Fixed time in the format `%Y-%m-%dT%H:%M:%S%:z` |
 
-Ungültige Intervalle werden mit einer Fehlermeldung übersprungen
-und erscheinen nicht in der Sitemap.
+Invalid intervals are skipped with an error message and do not appear in the sitemap.
 
-### 2. Dynamische Links (`dynamic_links`)
+### 2. Dynamic links (`dynamic_links`)
 
-Pfade mit einem `{}`-Platzhalter, der durch eine fortlaufende Nummer
-ersetzt wird. Der Nummernbereich (`nr_from` … `nr_to`) kommt aus der
-XML-Konfiguration.
+Paths with a `{}` placeholder replaced by a consecutive number. The number range (`nr_from`  . . .  `nr_to`) comes from the XML configuration.
 
-Für jede generierte Datei gilt:
+For each generated file:
 
-- Der **Dateiinhalt** wird als Sitemap-URL (`loc`) verwendet.
-- Der **Zeitstempel der letzten Änderung** (mtime) der Datei wird als `lastmod` übernommen.
+- The **file contents** are used as the sitemap URL (`loc`).
+- The file s **last modification time** (mtime) is used as `lastmod`.
 
-Pfade einfach in Dateien mit nummerierten Namen speichern
+Store paths simply in files with numbered names.
 
-### 3. Rekursive Verzeichnisse (`recursiv_dir`)
+### 3. Recursive directories (`recursiv_dir`)
 
-Ein Dateisystempfad wird rekursiv durchlaufen. Jede gefundene Datei
-wird auf eine URL unter der konfigurierten `base_domain` gemappt.
+A filesystem path is walked recursively. Each found file is mapped to a URL under the configured `base_domain`.
 
-Beispiel:
+Example:
 
-| Feld | Wert |
+| Field | Value |
 |------|------|
 | `path` | `/var/www/html/index_folder` |
 | `base_domain` | `https://example.com/index_folder` |
 
-Eine Datei `/var/www/html/index_folder/docs/guide.html` wird zu
-`https://example.com/index_folder/docs/guide.html`.
-`lastmod` stammt wiederum aus der mtime der Datei.
+A file `/var/www/html/index_folder/docs/guide.html` becomes  
+`https://example.com/index_folder/docs/guide.html`.  
+`lastmod` again comes from the file s mtime.
 
-So lässt sich ein gesamtes Frontend- oder Backend-Verzeichnis
-indexieren, ohne einzelne Einträge zu konfigurieren.
+This way you can index a whole frontend or backend directory without configuring single entries.
 
 ----
 
-## Architektur
+## Sitemap crawler (`sitemap_crawler`)
 
-Der Dienst arbeitet mit **zwei Threads**:
+If you want to crawl the frontend by URL and generate entries based on this map:
+```
+cd sitemap_crawler
+cargo build --release
+target/release/sitemap_crawler https://ixxc.de -o sitemap.xml
+```
 
-1. **Builder-Thread (asynchron)**
-   Liest die XML-Konfiguration, die Metadaten der Dateien und die
-   URL-Dateien. Daraus berechnet er die vollständige Sitemap.
-   Das Ergebnis wird dauerhaft auf dem **Heap** in einem
-   **Read-Only-Buffer** abgelegt, den der Server-Thread nur lesend
-   nutzt. Dadurch entfallen Locks und Race Conditions beim
-   Ausliefern der Sitemap.
+----
 
-2. **Server-Thread**
-   Liefert den Read-Only-Buffer über HTTP aus. Die eigentliche
-   TLS-Verschlüsselung übernimmt ein vorgeschalteter
-   **Reverse-Proxy** (z. B. nginx, Caddy, Apache). Der
-   Sitemap-Dienst selbst spricht nur Klartext-HTTP
+## Architecture
 
-### Rechte & Isolation
+The service uses **two threads**:
 
-Wird der Prozess als **root** gestartet, legt er automatisch einen
-Systembenutzer und eine Gruppe `sitemap` an. Anschließend wechselt
-sowohl der Server als auch der Builder-Thread in diesen
-unprivilegierten Kontext. Dadurch laufen Konfigurationslesen,
-Dateisystem-Walks und die HTTP-Auslieferung ohne root-Rechte.
+1. **Builder thread (async)**
+   Reads the XML config, file metadata, URL files, and, only if configured, the crawled external sitemap(s). From that it builds the full sitemap. The result is kept on the **heap** in a **read-only buffer** that the server thread only reads. That avoids locks and race conditions when serving the sitemap.
+
+2. **Server thread**
+   Serves the read-only buffer over HTTP. TLS is handled by a reverse proxy in front (e.g. nginx, Caddy, Apache). The sitemap service itself speaks plain HTTP only.
+
+### Privileges & isolation
+
+If the process is started as **root**, it automatically creates a system user and group `sitemap`. Both the server and the builder thread then switch to that unprivileged context. Config reading, filesystem walks, optional sitemap crawling, and HTTP serving therefore run without root rights.
+
